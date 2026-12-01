@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model user {
+  id           String   @id @default(cuid())
+  lastname     String?  @db.VarChar(100)
+  firstname    String?  @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  password     String?  @db.VarChar(255)
+  refreshToken String?  @db.VarChar(255)
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+  updated_at   DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  applications   application[]
+  cv_interactifs cv_interactif[]
+  job_offers     job_offer[]
+  templates      template[]
+  experiences    experience[]
+  formations     formation[]
+  skills         skill[]
+}
+
+model enterprise {
+  id                    String   @id @default(cuid())
+  name                  String   @db.VarChar(255)
+  description           String?  @db.Text
+  technical_information String?  @db.Text
+  contact_information   String?  @db.Text
+  created_at            DateTime @default(now()) @db.Timestamp(0)
+  updated_at            DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  job_offers job_offer[]
+}
+
+model job_offer {
+  id            String   @id @default(cuid())
+  source_link   String?  @db.VarChar(255)
+  title         String   @db.VarChar(255)
+  description   String?  @db.Text
+  contractType  String?  @db.VarChar(255)
+  location      String?  @db.VarChar(255)
+  technologies  Json?
+  salary        String?  @db.VarChar(255)
+  is_deleted    Boolean  @default(false)
+  enterprise_id String?
+  user_id       String
+  created_at    DateTime @default(now()) @db.Timestamp(0)
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  enterprise   enterprise?   @relation(fields: [enterprise_id], references: [id], onDelete: SetNull)
+  user         user          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  applications application[]
+  questions    question[]
+
+  @@index([enterprise_id])
+  @@index([user_id])
+}
+
+model application {
+  id                String             @id @default(cuid())
+  send_date         DateTime?          @db.DateTime(0)
+  content_generated String?            @db.Text
+  status            application_status @default(Draft)
+  user_id           String
+  job_offer_id      String
+  template_id       String?
+  cv_interactif_id  String?
+  created_at        DateTime           @default(now()) @db.Timestamp(0)
+  updated_at        DateTime           @default(now()) @updatedAt @db.Timestamp(0)
+
+  user          user           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  job_offer     job_offer      @relation(fields: [job_offer_id], references: [id], onDelete: Cascade)
+  template      template?      @relation(fields: [template_id], references: [id], onDelete: SetNull)
+  cv_interactif cv_interactif? @relation(fields: [cv_interactif_id], references: [id], onDelete: SetNull)
+  interactions  interaction[]
+
+  @@unique([user_id, job_offer_id])
+  @@index([cv_interactif_id])
+  @@index([job_offer_id])
+  @@index([template_id])
+}
+
+model cv_interactif {
+  id         String   @id @default(cuid())
+  title      String?  @db.VarChar(255)
+  visibility Boolean  @default(true)
+  share_link String   @unique @default(cuid())
+  views      Int      @default(0)
+  user_id    String
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  user              user                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  applications      application[]
+  cv_has_experience cv_has_experience[]
+  cv_has_formation  cv_has_formation[]
+  cv_has_skill      cv_has_skill[]
+
+  @@index([user_id])
+}
+
+model interaction {
+  id             String           @id @default(cuid())
+  type           interaction_type
+  date           DateTime         @db.DateTime(0)
+  content        String?          @db.Text
+  is_deleted     Boolean          @default(false)
+  application_id String
+  created_at     DateTime         @default(now()) @db.Timestamp(0)
+  updated_at     DateTime         @default(now()) @updatedAt @db.Timestamp(0)
+
+  application application @relation(fields: [application_id], references: [id], onDelete: Cascade)
+
+  @@index([application_id])
+}
+
+model question {
+  id           String   @id @default(cuid())
+  content      String?  @db.Text
+  job_offer_id String
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+  updated_at   DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  job_offer job_offer @relation(fields: [job_offer_id], references: [id], onDelete: Cascade)
+
+  @@index([job_offer_id])
+}
+
+model experience {
+  id         String   @id @default(cuid())
+  owner_id   String
+  title      String?  @db.VarChar(255)
+  content    String?  @db.Text
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  cv_has_experience cv_has_experience[]
+  owner             user                @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+
+  @@index([owner_id])
+}
+
+model cv_has_experience {
+  cv_id         String
+  experience_id String
+  order         Int           @default(0)
+  cv_interactif cv_interactif @relation(fields: [cv_id], references: [id], onDelete: Cascade)
+  experience    experience    @relation(fields: [experience_id], references: [id], onDelete: Cascade)
+
+  @@id([cv_id, experience_id])
+}
+
+model formation {
+  id         String   @id @default(cuid())
+  owner_id   String
+  title      String?  @db.VarChar(255)
+  content    String?  @db.Text
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  cv_has_formation cv_has_formation[]
+  owner            user               @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+
+  @@index([owner_id])
+}
+
+model cv_has_formation {
+  cv_id         String
+  formation_id  String
+  order         Int           @default(0)
+  cv_interactif cv_interactif @relation(fields: [cv_id], references: [id], onDelete: Cascade)
+  formation     formation     @relation(fields: [formation_id], references: [id], onDelete: Cascade)
+
+  @@id([cv_id, formation_id])
+}
+
+model skill {
+  id         String   @id @default(cuid())
+  owner_id   String
+  title      String?  @db.VarChar(255)
+  content    String?  @db.Text
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  cv_has_skill cv_has_skill[]
+  owner        user           @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+
+  @@index([owner_id])
+}
+
+model cv_has_skill {
+  cv_id         String
+  skill_id      String
+  order         Int           @default(0)
+  cv_interactif cv_interactif @relation(fields: [cv_id], references: [id], onDelete: Cascade)
+  skill         skill         @relation(fields: [skill_id], references: [id], onDelete: Cascade)
+
+  @@id([cv_id, skill_id])
+}
+
+model template {
+  id         String   @id @default(cuid())
+  title      String?  @db.VarChar(255)
+  content    String?  @db.Text
+  user_id    String
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  applications application[]
+  user         user          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+}
+
+enum interaction_type {
+  Appel
+  Mail
+  Entretien
+  Autre
+}
+
+enum application_status {
+  Draft
+  Sent
+  Viewed
+  Replied
+  Refused
+}

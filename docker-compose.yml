@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:8.0
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: Application_dashboard
+    ports:
+      - 3307:3306
+
+  phpmyadmin:
+    depends_on:
+      - db
+    image: phpmyadmin
+    restart: always
+    ports:
+      - '8081:80'
+    environment:
+      PMA_HOST: db
+
+  nats:
+    image: nats:latest
+    container_name: nats-broker
+    restart: always
+    ports:
+      - '4222:4222' # Port de communication standard pour NATS
+      - '8222:8222' # Port optionnel pour l'interface de monitoring HTTP de NATS
+
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb-reminders
+    restart: always
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  db_data:
+  mongo_data:
